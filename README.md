@@ -6,6 +6,7 @@
 - Notebook with code and outputs: [zippto_night_owl.ipynb](zippto_night_owl.ipynb)
 - Cleaning (pandas): [src/clean.py](src/clean.py)
 - Margin and the 12 questions (SQL, DuckDB): [sql/](sql/)
+- Bonus (day-order effect, 4-week night forecast): section 6 of the report; code in [src/analysis.py](src/analysis.py)
 - Dashboard: `streamlit run app.py`
 
 ## Reproduce
@@ -15,6 +16,6 @@
 4. `python src/experiment.py`  # A/B readout
 5. `python src/analysis.py`    # data quality, margin tables, scenarios, bonus
 6. `python src/verify.py`      # independent pandas check of the 12 answers
-7. `python src/report.py`      # PDF report
 
-Built with AI assistance (Claude); see section 7 of the report.
+
+
