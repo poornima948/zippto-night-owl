@@ -43,9 +43,8 @@ def banner(night, day):
              for name, g in [("Night", night), ("Day", day)] if not g.empty]
     loss = not night.empty and night.contribution.mean() < 0
     colour = RED if loss else GREEN
-    st.markdown(f'<div style="background:{colour}26;border-left:6px solid {colour};padding:14px 18px;'
-                f'font-size:1.35rem;font-weight:600;margin-bottom:14px">{" ".join(parts)}</div>',
-                unsafe_allow_html=True)
+    st.markdown(f'<div style="background:{colour}0D;border-left:3px solid {colour}99;padding:8px 14px;'
+                f'font-size:1rem;margin-bottom:14px">{" ".join(parts)}</div>', unsafe_allow_html=True)
 
 def card(title, g):
     if g.empty:
@@ -117,10 +116,13 @@ with overview:
         with right:
             by_city = night.groupby("city").contribution.mean().sort_values()
             bars(list(by_city.index), list(by_city.values), "Night margin by city (₹ per order)")
-    metric = st.selectbox("Weekly trend of", ["orders", "gmv", "aov", "margin_per_order", "on_time_pct", "repeat_pct"],
-                          index=3)
+    st.subheader("Weekly trend")
+    names = {"orders": "Orders", "gmv": "GMV (₹)", "aov": "Average order value (₹)",
+             "margin_per_order": "Margin per order (₹)", "on_time_pct": "On-time (%)", "repeat_pct": "Repeat rate (%)"}
+    metric = st.columns([1, 2])[0].selectbox("Choose a metric", list(names), index=3, format_func=names.get)
     w = pd.concat([table(g, "week").assign(period=p) for p, g in f.groupby("period")])
-    st.plotly_chart(px.line(w, x="week", y=metric, color="period", markers=True), width="stretch")
+    st.plotly_chart(px.line(w, x="week", y=metric, color="period", markers=True,
+                            labels={**names, "week": "Week starting"}, height=450), width="stretch")
     st.subheader("Margin per order: city x hour band (₹)")
     heat = f.pivot_table(index="hour_band", columns="city", values="contribution", aggfunc="mean").round(1)
     heat = heat.reindex([b for b in BANDS if b in heat.index])
