@@ -30,6 +30,48 @@ def table(d, by):
     out["repeat_pct"] = 100 * (c >= 2).groupby(level=0).mean()
     return out.round(1).reset_index()
 
+RED, GREEN = "#E5484D", "#30A46C"
+
+def money(v):
+    return f"{'−' if v < 0 else ''}₹{abs(v):,.1f}"
+
+def verb(v):
+    return "lose" if v < 0 else "earn"
+
+def banner(night, day):
+    parts = [f"{name} orders {verb(g.contribution.mean())} {money(abs(g.contribution.mean()))} each."
+             for name, g in [("Night", night), ("Day", day)] if not g.empty]
+    loss = not night.empty and night.contribution.mean() < 0
+    colour = RED if loss else GREEN
+    st.markdown(f'<div style="background:{colour}26;border-left:6px solid {colour};padding:14px 18px;'
+                f'font-size:1.35rem;font-weight:600;margin-bottom:14px">{" ".join(parts)}</div>',
+                unsafe_allow_html=True)
+
+def card(title, g):
+    if g.empty:
+        st.markdown(f"**{title}**"); st.caption("No orders in this filter."); return
+    k = kpis(g)
+    colour = RED if k["Margin / order"] < 0 else GREEN
+    cells = [("Orders", f"{k['Orders']:,.0f}"), ("AOV", f"₹{k['AOV']:,.0f}"), ("On-time", f"{k['On-time']:.1f}%"),
+             ("GMV", f"₹{k['GMV'] / 1e5:,.1f} L"), ("Repeat rate", f"{k['Repeat rate']:.1f}%")]
+    grid = "".join(f'<div><div style="opacity:.65;font-size:.8rem">{a}</div>'
+                   f'<div style="font-size:1.15rem;font-weight:600">{b}</div></div>' for a, b in cells)
+    st.markdown(f'<div style="border-top:5px solid {colour};background:{colour}14;padding:14px 18px">'
+                f'<div style="font-weight:600">{title}</div>'
+                f'<div style="font-size:2.4rem;font-weight:700;color:{colour}">{money(k["Margin / order"])}</div>'
+                f'<div style="opacity:.65;margin-bottom:10px">margin per order</div>'
+                f'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">{grid}</div></div>',
+                unsafe_allow_html=True)
+
+def bars(labels, values, title):
+    fig = px.bar(x=values, y=labels, orientation="h", title=title,
+                 text=[f"{'+' if v > 0 else '−'}{abs(v):.1f}" for v in values])
+    fig.update_traces(marker_color=[RED if v < 0 else GREEN for v in values], textposition="auto", textangle=0)
+    fig.update_yaxes(autorange="reversed", title=None)
+    fig.update_xaxes(title=None, showticklabels=False)
+    fig.update_layout(height=320, margin=dict(l=10, r=10, t=50, b=10))
+    st.plotly_chart(fig, width="stretch")
+
 data = load()
 st.title("Zippto Night Owl: are late-night orders making money?")
 st.sidebar.header("Filters")
@@ -53,14 +95,28 @@ if f.empty:
 
 overview, drill, exp, quality = st.tabs(["Overview", "Drill-down", "Experiment", "Data quality"])
 with overview:
-    fmt = {"Orders": "{:,.0f}", "GMV": "₹{:,.1f} L", "AOV": "₹{:,.0f}", "Margin / order": "₹{:,.1f}",
-           "Repeat rate": "{:.1f}%", "On-time": "{:.1f}%"}
-    for label, g in [("All orders", f), ("Night", f[f.period == "night"]), ("Day", f[f.period == "day"])]:
-        st.subheader(label)
-        if g.empty:
-            st.caption("No orders in this filter."); continue
-        for box, (k, v) in zip(st.columns(6), kpis(g).items()):
-            box.metric(k, fmt[k].format(v / 1e5 if k == "GMV" else v))
+    night, day = f[f.period == "night"], f[f.period == "day"]
+    banner(night, day)
+    left, right = st.columns(2)
+    with left:
+        card("Night (12–4 AM)", night)
+    with right:
+        card("Day", day)
+    total = kpis(f)
+    st.caption(f"All orders: {total['Orders']:,} · GMV ₹{total['GMV'] / 1e5:,.1f} L · AOV ₹{total['AOV']:,.0f} · "
+               f"margin {money(total['Margin / order'])} · repeat rate {total['Repeat rate']:.1f}% · "
+               f"on-time {total['On-time']:.1f}%")
+    if not night.empty:
+        commission = 0.22 * (night.gmv - night.discount).mean()
+        fee, rider, store = night.delivery_fee.mean(), night.rider_cost.mean(), night.store_cost.mean()
+        packaging = commission + fee - rider - store - night.contribution.mean()
+        left, right = st.columns(2)
+        with left:
+            bars(["Commission", "Delivery fee", "Store cost", "Rider", "Packaging"],
+                 [commission, fee, -store, -rider, -packaging], "Night: money in and out (₹ per order)")
+        with right:
+            by_city = night.groupby("city").contribution.mean().sort_values()
+            bars(list(by_city.index), list(by_city.values), "Night margin by city (₹ per order)")
     metric = st.selectbox("Weekly trend of", ["orders", "gmv", "aov", "margin_per_order", "on_time_pct", "repeat_pct"],
                           index=3)
     w = pd.concat([table(g, "week").assign(period=p) for p, g in f.groupby("period")])
