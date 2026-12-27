@@ -1,0 +1,6 @@
+scenario,night_contribution_8wk_rs,if_full_refunds_deducted_rs
+"Today: half free, all 4 cities",-631513.0,-1010512.0
+"Rs 25 night fee for everyone, all 4 cities",-368266.0,-722644.0
+"Rs 25 fee, Bengaluru + Mumbai only",63505.0,-177186.0
+"Rs 25 fee, Bengaluru only",72585.0,-57647.0
+Stop night delivery everywhere,0.0,0.0

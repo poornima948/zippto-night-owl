@@ -1,0 +1,7 @@
+issue,rows_affected,fix,rows_before,rows_after
+Duplicate order_id rows (copies differ only in source system / city spelling),3702,"Keep one row per order_id, preferring the app copy",340249,336547
+"Test orders (is_test, customer C_TEST_QA, GMV Rs 1)",900,"Removed. 917 rows in the raw file, 17 were duplicate copies, so 900 are removed here",336547,335647
+City spelled inconsistently (raw rows),102359,"Mapped 13 spellings to 4 cities, including 'Hyd'",340249,340249
+"Timestamps in UTC (legacy_pos, ending Z; raw rows)",102224,Added 5h30m to get IST,340249,340249
+Refunds stored as negative rows (after removing duplicates and tests),10005,Joined to the original order (id minus -R); inherits its date and hour,335647,325642
+Cancelled orders,8661,Excluded: not delivered,325642,316981
